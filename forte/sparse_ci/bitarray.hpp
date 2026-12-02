@@ -171,14 +171,30 @@ template <size_t N> class BitArray {
             return copy;
         }
 
-        // TODO: This should be tested!
+        /// Advance the iterator by n bits.
         iterator operator+(difference_type n) const {
             iterator result = *this;
-            const auto overage = result.index_ + (n % bits_per_word);
-            result.word_it_ += (n + overage) / bits_per_word;
-            result.index_ += overage % bits_per_word;
+
+            const auto B = static_cast<difference_type>(bits_per_word);
+
+            auto word_offset = n / B;
+            auto bit_offset = static_cast<difference_type>(index_) + n % B;
+
+            // Normalize the bit offset to the interval [0, B).
+            if (bit_offset < 0) {
+                bit_offset += B;
+                --word_offset;
+            } else if (bit_offset >= B) {
+                bit_offset -= B;
+                ++word_offset;
+            }
+
+            result.word_it_ += word_offset;
+            result.index_ = static_cast<size_t>(bit_offset);
+
             return result;
         }
+
 
         bool operator==(const iterator& other) const {
             return (word_it_ == other.word_it_) and (index_ == other.index_);
